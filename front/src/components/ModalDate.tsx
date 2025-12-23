@@ -9,8 +9,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ChevronDown } from "lucide-react";
+import { Calendar } from "./ui/calendar";
+import { useState } from "react";
 
 export function ModalDate() {
+  const [date, setDate] = useState<Date | undefined>(new Date());
+
   return (
     <Dialog>
       <div>
@@ -22,10 +26,24 @@ export function ModalDate() {
         </DialogTrigger>
         <DialogContent className=" bg-white">
           <DialogHeader>
-            <DialogTitle></DialogTitle>
-            <DialogDescription></DialogDescription>
+            <DialogTitle>Preferred Time</DialogTitle>
+            <DialogDescription>
+              Select when you'd like the agent to get in touch.
+            </DialogDescription>
           </DialogHeader>
-
+          <div>
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={setDate}
+              classNames={{
+                today: ``,
+                selected: "text-white",
+                chevron: `text-primary`,
+              }}
+              captionLayout="label"
+            />
+          </div>
           <DialogFooter>
             <DialogClose asChild></DialogClose>
           </DialogFooter>
