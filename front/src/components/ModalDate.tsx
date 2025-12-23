@@ -18,24 +18,25 @@ export function ModalDate() {
   return (
     <Dialog>
       <div>
-        <DialogTrigger className="w-full">
+        <DialogTrigger className="w-full hover:cursor-pointer">
           <div className="rounded-md flex justify-between border border-gray-300 px-3 py-2 text-sm text-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
             Select Date & Time
             <ChevronDown />
           </div>
         </DialogTrigger>
         <DialogContent className=" bg-white">
-          <DialogHeader>
+          <DialogHeader className="items-start">
             <DialogTitle>Preferred Time</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-sm md:text-md">
               Select when you'd like the agent to get in touch.
             </DialogDescription>
           </DialogHeader>
-          <div>
+          <div className="bg-amber-500 h-full">
             <Calendar
               mode="single"
               selected={date}
               onSelect={setDate}
+              className="h-full min-h-80"
               classNames={{
                 today: ``,
                 selected: "text-white",
