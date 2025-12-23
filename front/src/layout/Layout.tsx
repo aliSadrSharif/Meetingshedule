@@ -8,11 +8,11 @@ type LayoutProps = {
 export default function Layout({ children, name }: LayoutProps) {
   return (
     <div className="flex flex-col w-screen h-screen items-center">
-      <header className="flex w-full h-1/10 items-center bg-amber-400 pl-15 font-bold name-3xl">
+      <header className="flex w-full md:h-1/10 h-1/12 items-center pl-5 md:pl-15 font-bold text-xl">
         {name ? `Meeting with ${name}` : "Schedule a Meeting"}
       </header>
-      <div className="w-full h-2 md:flex hidden bg-[#E9EAEB]" />
-      <main className="flex w-full h-full md:w-[560px] mx-auto py-3 px-15 md:px-5 bg-blue-400">
+      <div className="w-full h-1 md:flex hidden bg-[#E9EAEB]" />
+      <main className="flex w-full h-full max-h-[90vh] md:w-[560px] mx-auto px-5 md:p-15">
         {children}
       </main>
     </div>
