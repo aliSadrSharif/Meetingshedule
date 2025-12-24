@@ -3,6 +3,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import { meetingSchema, type MeetingFormValues } from "../schema/meeting";
 import { ModalDate } from "./ModalDate";
 import { ModalContact } from "./ModalContact";
+// import { useState } from "react";
 
 export default function Form() {
   const methods = useForm<MeetingFormValues>({
@@ -13,11 +14,14 @@ export default function Form() {
       firstName: "",
       lastName: "",
       email: "",
-      date: "",
-      time: "",
-      notes: "",
+      scheduleDate: "",
+      scheduleTime: "",
+      purpose: "",
     },
   });
+  // const [contactMethod, setContactMethod] = useState<"number" | "email">(
+  //   "number"
+  // );
 
   const {
     register,
@@ -104,7 +108,21 @@ export default function Form() {
             <span className="text-sm font-medium text-gray-800">
               Preferred Contact Method
             </span>
-            <ModalContact />
+
+            <div
+              className="rounded-md flex justify-between border border-gray-300 px-3 py-[2px] text-sm text-gray-500
+                focus-within:border-blue-500
+                focus-within:ring-2
+                focus-within:ring-blue-200
+                "
+            >
+              <input
+                type="email"
+                className="text-sm text-gray-900 outline-none flex-1"
+                placeholder="Enter your email"
+              />
+              <ModalContact />
+            </div>
           </label>
 
           <label className="flex flex-col flex-1 gap-2">
@@ -112,9 +130,9 @@ export default function Form() {
               Date & Time
             </span>
             <ModalDate />
-            {(errors.date || errors.time) && (
+            {(errors.scheduleDate || errors.scheduleTime) && (
               <span className="text-xs text-red-600">
-                {errors.date?.message || errors.time?.message}
+                {errors.scheduleDate?.message || errors.scheduleTime?.message}
               </span>
             )}
           </label>
@@ -125,13 +143,13 @@ export default function Form() {
             </span>
             <textarea
               rows={3}
-              {...register("notes")}
+              {...register("purpose")}
               className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 h-20 md:h-11 focus:ring-blue-200"
               placeholder="Enter your purpose"
             />
-            {errors.notes && (
+            {errors.purpose && (
               <span className="text-xs text-red-600">
-                {errors.notes.message}
+                {errors.purpose.message}
               </span>
             )}
           </label>

@@ -21,18 +21,25 @@ import {
   formatTimeLabel,
   toYMD,
 } from "@/lib/helpers";
+import { useScheduleTimes } from "@/api/hooks/useScheduleTimes";
 
-const timeSlots = [
-  { id: "1", value: "03:00 pm - 04:00 pm" },
-  { id: "2", value: "04:00 pm - 05:00 pm" },
-  { id: "3", value: "08:00 pm - 09:00 pm" },
-];
+// const timeSlots = [
+//   { id: "1", value: "03:00 pm - 04:00 pm" },
+//   { id: "2", value: "04:00 pm - 05:00 pm" },
+//   { id: "3", value: "08:00 pm - 09:00 pm" },
+// ];
 
 export function ModalDate() {
   const { setValue, watch } = useFormContext<MeetingFormValues>();
+  const { data: scheduleTimesRes, isError, isSuccess } = useScheduleTimes();
+  const timeSlots =
+    scheduleTimesRes?.map((t) => ({
+      id: String(t.id),
+      value: t.label,
+    })) ?? [];
 
-  const formDate = watch("date"); // string: "YYYY-MM-DD"
-  const formTime = watch("time"); // string: "03:00 pm - 04:00 pm"
+  const formDate = watch("scheduleDate"); // string: "YYYY-MM-DD"
+  const formTime = watch("scheduleTime"); // string: "03:00 pm - 04:00 pm"
 
   const [pickedDate, setPickedDate] = useState<Date | undefined>(() => {
     if (!formDate) return undefined;
@@ -51,13 +58,13 @@ export function ModalDate() {
   const commitToForm = () => {
     if (!pickedDate || !pickedTime) return;
 
-    setValue("date", toYMD(pickedDate), {
+    setValue("scheduleDate", toYMD(pickedDate), {
       shouldValidate: true,
       shouldDirty: true,
       shouldTouch: true,
     });
 
-    setValue("time", pickedTime, {
+    setValue("scheduleTime", pickedTime, {
       shouldValidate: true,
       shouldDirty: true,
       shouldTouch: true,
@@ -68,7 +75,7 @@ export function ModalDate() {
     <Dialog>
       <div>
         <DialogTrigger className="w-full hover:cursor-pointer" type="button">
-          <div className="rounded-md flex justify-between border border-gray-300 px-3 py-2 text-sm text-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
+          <div className="rounded-md flex justify-between border border-gray-300 px-3 py-1 text-sm text-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
             {!dateResult ? "Select Date & Time" : dateResult}
             <ChevronDown />
           </div>
@@ -111,22 +118,23 @@ export function ModalDate() {
               </p>
               {/* Radio Group */}
 
-              <RadioGroup
-                value={pickedTime}
-                onValueChange={setPickedTime}
-                className="grid md:grid-cols-1 p-2 grid-cols-2 gap-2"
-              >
-                {timeSlots.map((slot) => (
-                  <div key={slot.id} className="md:w-2/3 md:mx-auto">
-                    <RadioGroupItem
-                      value={slot.value}
-                      id={slot.id}
-                      className="peer sr-only"
-                    />
+              {isSuccess && (
+                <RadioGroup
+                  value={pickedTime}
+                  onValueChange={setPickedTime}
+                  className="grid md:grid-cols-1 p-2 grid-cols-2 gap-2"
+                >
+                  {timeSlots.map((slot) => (
+                    <div key={slot.id} className="md:w-2/3 md:mx-auto">
+                      <RadioGroupItem
+                        value={slot.value}
+                        id={slot.id}
+                        className="peer sr-only"
+                      />
 
-                    <label
-                      htmlFor={slot.id}
-                      className="
+                      <label
+                        htmlFor={slot.id}
+                        className="
                         flex items-center justify-center gap-3 rounded-md border bg-white px-4 py-2
                         text-black cursor-pointer transition
                         hover:bg-muted
@@ -135,12 +143,15 @@ export function ModalDate() {
                         peer-data-[state=checked]:ring-offset-2
                         peer-data-[state=checked]:ring-primary/80
                       "
-                    >
-                      {formatTimeLabel(slot.value)}
-                    </label>
-                  </div>
-                ))}
-              </RadioGroup>
+                      >
+                        {formatTimeLabel(slot.value)}
+                      </label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              )}
+              {isError && "couldn't be reached"}
+              {!scheduleTimesRes && "no time available for today"}
             </div>
           </div>
 
