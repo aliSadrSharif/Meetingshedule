@@ -3,7 +3,6 @@ import { FormProvider, useForm } from "react-hook-form";
 import { meetingSchema, type MeetingFormValues } from "../schema/meeting";
 import { ModalDate } from "./ModalDate";
 import { ModalContact } from "./ModalContact";
-// import { useState } from "react";
 
 export default function Form() {
   const methods = useForm<MeetingFormValues>({

@@ -23,12 +23,6 @@ import {
 } from "@/lib/helpers";
 import { useScheduleTimes } from "@/api/hooks/useScheduleTimes";
 
-// const timeSlots = [
-//   { id: "1", value: "03:00 pm - 04:00 pm" },
-//   { id: "2", value: "04:00 pm - 05:00 pm" },
-//   { id: "3", value: "08:00 pm - 09:00 pm" },
-// ];
-
 export function ModalDate() {
   const { setValue, watch } = useFormContext<MeetingFormValues>();
   const { data: scheduleTimesRes, isError, isSuccess } = useScheduleTimes();
