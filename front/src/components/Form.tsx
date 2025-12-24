@@ -13,14 +13,13 @@ export default function Form() {
       firstName: "",
       lastName: "",
       email: "",
+      contactMethod: "Email", // یا "" (هرچی دوست داری)
+      contactValue: "", // این فیلد مقدار ورودی (ایمیل/تلفن/...) است
       scheduleDate: "",
       scheduleTime: "",
       purpose: "",
     },
   });
-  // const [contactMethod, setContactMethod] = useState<"number" | "email">(
-  //   "number"
-  // );
 
   const {
     register,
@@ -33,6 +32,32 @@ export default function Form() {
     console.log("Meeting details", values);
     reset(values);
   };
+  const contactMethod = methods.watch("contactMethod");
+
+  const contactConfig = (() => {
+    const m = (contactMethod || "").toLowerCase();
+
+    if (m.includes("email")) {
+      return { type: "email" as const, placeholder: "Enter your email" };
+    }
+    if (m.includes("phone") || m.includes("mobile") || m.includes("tel")) {
+      return { type: "tel" as const, placeholder: "Enter your phone number" };
+    }
+    if (m.includes("whatsapp")) {
+      return {
+        type: "tel" as const,
+        placeholder: "Enter your WhatsApp number",
+      };
+    }
+    if (m.includes("telegram")) {
+      return {
+        type: "text" as const,
+        placeholder: "Enter your Telegram username",
+      };
+    }
+
+    return { type: "text" as const, placeholder: "Enter your contact info" };
+  })();
 
   return (
     <FormProvider {...methods}>
@@ -109,17 +134,19 @@ export default function Form() {
             </span>
 
             <div
-              className="rounded-md flex justify-between border border-gray-300 px-3 py-[2px] text-sm text-gray-500
+              className="rounded-md flex justify-between border border-gray-300 px-3 py-1 text-sm text-gray-500
                 focus-within:border-blue-500
                 focus-within:ring-2
                 focus-within:ring-blue-200
                 "
             >
               <input
-                type="email"
+                type={contactConfig.type}
+                {...register("contactValue")}
                 className="text-sm text-gray-900 outline-none flex-1"
-                placeholder="Enter your email"
+                placeholder={contactConfig.placeholder}
               />
+
               <ModalContact />
             </div>
           </label>

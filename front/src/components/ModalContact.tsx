@@ -20,7 +20,6 @@ export function ModalContact() {
   const { data: contactMethods, isSuccess } = useContactMethods();
   const { setValue, watch } = useFormContext<MeetingFormValues>();
   const formContactMethod = watch("contactMethod");
-
   const methods = useMemo(() => {
     return (
       contactMethods?.map((t) => ({
@@ -44,6 +43,10 @@ export function ModalContact() {
 
     setValue("contactMethod", pickedMethod, {
       shouldValidate: true,
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+    setValue("contactValue", "", {
       shouldDirty: true,
       shouldTouch: true,
     });
