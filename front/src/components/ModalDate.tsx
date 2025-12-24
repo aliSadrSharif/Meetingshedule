@@ -15,65 +15,12 @@ import { Button } from "./ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useFormContext } from "react-hook-form";
 import type { MeetingFormValues } from "../schema/meeting";
-
-// ---- helpers ----
-
-// "03:00 pm" -> {h,m} in 24h
-const parse12h = (s: string) => {
-  const [hhmm, ap] = s.trim().split(" ");
-  const [hhStr, mmStr] = hhmm.split(":");
-  let h = parseInt(hhStr, 10);
-  const m = parseInt(mmStr, 10);
-
-  const isPM = ap.toLowerCase() === "pm";
-  if (h === 12) h = isPM ? 12 : 0;
-  else h = isPM ? h + 12 : h;
-
-  return { h, m };
-};
-
-const buildStartEnd = (d: Date, range: string) => {
-  const [startStr, endStr] = range.split(" - ");
-
-  const startParts = parse12h(startStr);
-  const endParts = parse12h(endStr);
-
-  const start = new Date(d);
-  start.setHours(startParts.h, startParts.m, 0, 0);
-
-  const end = new Date(d);
-  end.setHours(endParts.h, endParts.m, 0, 0);
-
-  return { start, end };
-};
-
-// Label: "Sun, Jan 5 · 3 PM – 4 PM"
-const formatLogLabel = (d?: Date, range?: string) => {
-  if (!d || !range) return "";
-
-  const { start, end } = buildStartEnd(d, range);
-
-  const dayFmt = new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  }).format(start);
-
-  const timeFmt = new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    hour12: true,
-  });
-
-  return `${dayFmt} · ${timeFmt.format(start)} – ${timeFmt.format(end)}`;
-};
-
-const formatDate = (d?: Date) => {
-  if (!d) return "";
-  return new Intl.DateTimeFormat("en-US", {
-    day: "numeric",
-    month: "long",
-  }).format(d);
-};
+import {
+  formatDate,
+  formatLogLabel,
+  formatTimeLabel,
+  toYMD,
+} from "@/lib/helpers";
 
 const timeSlots = [
   { id: "1", value: "03:00 pm - 04:00 pm" },
@@ -81,32 +28,14 @@ const timeSlots = [
   { id: "3", value: "08:00 pm - 09:00 pm" },
 ];
 
-const formatTimeLabel = (value: string) => {
-  const [start, end] = value.split(" - ");
-  const formatHour = (t: string) => parseInt(t.split(":")[0], 10);
-  const period = start.includes("pm") ? "pm" : "am";
-  return `${formatHour(start)}-${formatHour(end)} ${period}`;
-};
-
-// برای ذخیره داخل فرم (string) یک فرمت ثابت می‌دیم: "YYYY-MM-DD"
-const toYMD = (d: Date) => {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-};
-
 export function ModalDate() {
   const { setValue, watch } = useFormContext<MeetingFormValues>();
 
-  // مقادیر داخل فرم
   const formDate = watch("date"); // string: "YYYY-MM-DD"
   const formTime = watch("time"); // string: "03:00 pm - 04:00 pm"
 
-  // state های UI داخل مودال
   const [pickedDate, setPickedDate] = useState<Date | undefined>(() => {
     if (!formDate) return undefined;
-    // "YYYY-MM-DD" -> Date
     const [y, m, d] = formDate.split("-").map(Number);
     return new Date(y, m - 1, d);
   });
@@ -156,6 +85,8 @@ export function ModalDate() {
           <Separator className="md:mt-0 mt-5" />
 
           <div className="md:h-full py-2 h-fit overflow-y-auto w-full flex flex-col md:flex-row">
+            {/* calender */}
+
             <Calendar
               mode="single"
               selected={pickedDate}
@@ -178,6 +109,7 @@ export function ModalDate() {
                   ? "free slots on " + formatDate(pickedDate)
                   : "Select Date & Time"}
               </p>
+              {/* Radio Group */}
 
               <RadioGroup
                 value={pickedTime}

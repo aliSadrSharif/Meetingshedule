@@ -1,0 +1,73 @@
+// ---- helpers ----
+
+// "03:00 pm" -> {h,m} in 24h
+export const parse12h = (s: string) => {
+  const [hhmm, ap] = s.trim().split(" ");
+  const [hhStr, mmStr] = hhmm.split(":");
+  let h = parseInt(hhStr, 10);
+  const m = parseInt(mmStr, 10);
+
+  const isPM = ap.toLowerCase() === "pm";
+  if (h === 12) h = isPM ? 12 : 0;
+  else h = isPM ? h + 12 : h;
+
+  return { h, m };
+};
+
+export const buildStartEnd = (d: Date, range: string) => {
+  const [startStr, endStr] = range.split(" - ");
+
+  const startParts = parse12h(startStr);
+  const endParts = parse12h(endStr);
+
+  const start = new Date(d);
+  start.setHours(startParts.h, startParts.m, 0, 0);
+
+  const end = new Date(d);
+  end.setHours(endParts.h, endParts.m, 0, 0);
+
+  return { start, end };
+};
+
+// Label: "Sun, Jan 5 · 3 PM – 4 PM"
+export const formatLogLabel = (d?: Date, range?: string) => {
+  if (!d || !range) return "";
+
+  const { start, end } = buildStartEnd(d, range);
+
+  const dayFmt = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(start);
+
+  const timeFmt = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    hour12: true,
+  });
+
+  return `${dayFmt} · ${timeFmt.format(start)} – ${timeFmt.format(end)}`;
+};
+
+export const formatDate = (d?: Date) => {
+  if (!d) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    month: "long",
+  }).format(d);
+};
+
+export const formatTimeLabel = (value: string) => {
+  const [start, end] = value.split(" - ");
+  const formatHour = (t: string) => parseInt(t.split(":")[0], 10);
+  const period = start.includes("pm") ? "pm" : "am";
+  return `${formatHour(start)}-${formatHour(end)} ${period}`;
+};
+
+// برای ذخیره داخل فرم (string) یک فرمت ثابت می‌دیم: "YYYY-MM-DD"
+export const toYMD = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
