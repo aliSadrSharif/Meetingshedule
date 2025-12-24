@@ -1,16 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
 import { meetingSchema, type MeetingFormValues } from "../schema/meeting";
 import { ModalDate } from "./ModalDate";
 import { ModalContact } from "./ModalContact";
 
 export default function Form() {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting, isSubmitSuccessful, isValid },
-  } = useForm<MeetingFormValues>({
+  const methods = useForm<MeetingFormValues>({
     resolver: zodResolver(meetingSchema),
     mode: "onChange",
     reValidateMode: "onChange",
@@ -24,108 +19,132 @@ export default function Form() {
     },
   });
 
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting, isSubmitSuccessful, isValid },
+  } = methods;
+
   const onSubmit = (values: MeetingFormValues) => {
-    // Replace with real API call when ready
     console.log("Meeting details", values);
     reset(values);
   };
 
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="flex w-full h-full justify-between pt-3 md:pt-0 flex-col gap-4"
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex flex-col gap-1">
-          <p className="text-xl font-semibold text-gray-900">
-            Enter your details to confirm your meeting time.
-          </p>
-          <p className="text-sm text-gray-500">
-            We’ll notify the agent right away.
-          </p>
-        </div>
-        {isSubmitSuccessful && (
-          <span className="text-sm font-medium text-green-600">Saved</span>
-        )}
-      </div>
-      <div className="flex overflow-y-auto w-full flex-col gap-4 ">
-        <label className="flex flex-1 flex-col gap-2">
-          <span className="text-sm font-medium text-gray-800">First name</span>
-          <input
-            type="text"
-            {...register("firstName")}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-            placeholder="Enter your First name"
-          />
-          {errors?.firstName && (
-            <span className="text-xs text-red-600">
-              {errors.firstName.message}
-            </span>
-          )}
-        </label>
-
-        <label className="flex flex-1 flex-col gap-2">
-          <span className="text-sm font-medium text-gray-800">Last name</span>
-          <input
-            type="text"
-            {...register("lastName")}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-            placeholder="Enter your last name"
-          />
-          {errors.lastName && (
-            <span className="text-xs text-red-600">
-              {errors.lastName.message}
-            </span>
-          )}
-        </label>
-
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-gray-800">Email</span>
-          <input
-            type="email"
-            {...register("email")}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-            placeholder="Enter your email"
-          />
-          {errors.email && (
-            <span className="text-xs text-red-600">{errors.email.message}</span>
-          )}
-        </label>
-
-        <label className="flex flex-col flex-1 gap-2">
-          <span className="text-sm font-medium text-gray-800">
-            Preferred Contact Method
-          </span>
-          <ModalContact />
-        </label>
-
-        <label className="flex flex-col flex-1 gap-2">
-          <span className="text-sm font-medium text-gray-800">Date & Time</span>
-          <ModalDate />
-        </label>
-
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-gray-800">
-            Purpose of Meeting (max - 250 chars)
-          </span>
-          <textarea
-            rows={3}
-            {...register("notes")}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 h-20 md:h-11 focus:ring-blue-200"
-            placeholder="Enter your purpose"
-          />
-          {errors.notes && (
-            <span className="text-xs text-red-600">{errors.notes.message}</span>
-          )}
-        </label>
-      </div>
-      <button
-        type="submit"
-        disabled={isSubmitting || !isValid}
-        className="mt-2 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
+    <FormProvider {...methods}>
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="flex w-full h-full justify-between pt-3 md:pt-0 flex-col gap-4"
       >
-        {isSubmitting ? "Submitting..." : "Submit Request"}
-      </button>
-    </form>
+        <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-1">
+            <p className="text-xl font-semibold text-gray-900">
+              Enter your details to confirm your meeting time.
+            </p>
+            <p className="text-sm text-gray-500">
+              We’ll notify the agent right away.
+            </p>
+          </div>
+
+          {isSubmitSuccessful && (
+            <span className="text-sm font-medium text-green-600">Saved</span>
+          )}
+        </div>
+
+        <div className="flex overflow-y-auto w-full flex-col gap-4">
+          <label className="flex flex-1 flex-col gap-2">
+            <span className="text-sm font-medium text-gray-800">
+              First name
+            </span>
+            <input
+              type="text"
+              {...register("firstName")}
+              className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+              placeholder="Enter your First name"
+            />
+            {errors?.firstName && (
+              <span className="text-xs text-red-600">
+                {errors.firstName.message}
+              </span>
+            )}
+          </label>
+
+          <label className="flex flex-1 flex-col gap-2">
+            <span className="text-sm font-medium text-gray-800">Last name</span>
+            <input
+              type="text"
+              {...register("lastName")}
+              className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+              placeholder="Enter your last name"
+            />
+            {errors.lastName && (
+              <span className="text-xs text-red-600">
+                {errors.lastName.message}
+              </span>
+            )}
+          </label>
+
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-gray-800">Email</span>
+            <input
+              type="email"
+              {...register("email")}
+              className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+              placeholder="Enter your email"
+            />
+            {errors.email && (
+              <span className="text-xs text-red-600">
+                {errors.email.message}
+              </span>
+            )}
+          </label>
+
+          <label className="flex flex-col flex-1 gap-2">
+            <span className="text-sm font-medium text-gray-800">
+              Preferred Contact Method
+            </span>
+            <ModalContact />
+          </label>
+
+          <label className="flex flex-col flex-1 gap-2">
+            <span className="text-sm font-medium text-gray-800">
+              Date & Time
+            </span>
+            <ModalDate />
+            {(errors.date || errors.time) && (
+              <span className="text-xs text-red-600">
+                {errors.date?.message || errors.time?.message}
+              </span>
+            )}
+          </label>
+
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-gray-800">
+              Purpose of Meeting (max - 250 chars)
+            </span>
+            <textarea
+              rows={3}
+              {...register("notes")}
+              className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 h-20 md:h-11 focus:ring-blue-200"
+              placeholder="Enter your purpose"
+            />
+            {errors.notes && (
+              <span className="text-xs text-red-600">
+                {errors.notes.message}
+              </span>
+            )}
+          </label>
+        </div>
+
+        <button
+          type="submit"
+          disabled={isSubmitting || !isValid}
+          className="mt-2 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isSubmitting ? "Submitting..." : "Submit Request"}
+        </button>
+      </form>
+    </FormProvider>
   );
 }

@@ -9,21 +9,23 @@ import {
 } from "@/components/ui/dialog";
 import { ChevronDown } from "lucide-react";
 import { Calendar } from "./ui/calendar";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useFormContext } from "react-hook-form";
+import type { MeetingFormValues } from "../schema/meeting";
 
-// 1) پارس کردن "03:00 pm - 04:00 pm" به ساعت/دقیقه و am/pm
+// ---- helpers ----
+
+// "03:00 pm" -> {h,m} in 24h
 const parse12h = (s: string) => {
-  // نمونه s: "03:00 pm"
   const [hhmm, ap] = s.trim().split(" ");
   const [hhStr, mmStr] = hhmm.split(":");
   let h = parseInt(hhStr, 10);
   const m = parseInt(mmStr, 10);
 
   const isPM = ap.toLowerCase() === "pm";
-  // 12am => 0 ، 12pm => 12
   if (h === 12) h = isPM ? 12 : 0;
   else h = isPM ? h + 12 : h;
 
@@ -31,7 +33,6 @@ const parse12h = (s: string) => {
 };
 
 const buildStartEnd = (d: Date, range: string) => {
-  // range: "03:00 pm - 04:00 pm"
   const [startStr, endStr] = range.split(" - ");
 
   const startParts = parse12h(startStr);
@@ -46,7 +47,7 @@ const buildStartEnd = (d: Date, range: string) => {
   return { start, end };
 };
 
-// 2) فرمت خروجی نهایی: "Sun, Jan 5 · 3 PM – 4 PM"
+// Label: "Sun, Jan 5 · 3 PM – 4 PM"
 const formatLogLabel = (d?: Date, range?: string) => {
   if (!d || !range) return "";
 
@@ -63,15 +64,10 @@ const formatLogLabel = (d?: Date, range?: string) => {
     hour12: true,
   });
 
-  // "3 PM" و "4 PM"
-  const startT = timeFmt.format(start);
-  const endT = timeFmt.format(end);
-
-  return `${dayFmt} · ${startT} – ${endT}`;
+  return `${dayFmt} · ${timeFmt.format(start)} – ${timeFmt.format(end)}`;
 };
 
 const formatDate = (d?: Date) => {
-  //free slots on ...
   if (!d) return "";
   return new Intl.DateTimeFormat("en-US", {
     day: "numeric",
@@ -86,45 +82,84 @@ const timeSlots = [
 ];
 
 const formatTimeLabel = (value: string) => {
-  // "03:00 pm - 04:00 pm" → "3-4 pm"
   const [start, end] = value.split(" - ");
-
   const formatHour = (t: string) => parseInt(t.split(":")[0], 10);
-
   const period = start.includes("pm") ? "pm" : "am";
-
   return `${formatHour(start)}-${formatHour(end)} ${period}`;
 };
 
+// برای ذخیره داخل فرم (string) یک فرمت ثابت می‌دیم: "YYYY-MM-DD"
+const toYMD = (d: Date) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
 export function ModalDate() {
-  const [date, setDate] = useState<Date | undefined>();
-  const [time, setTime] = useState<string | undefined>("");
-  const dateResult = formatLogLabel(date, time);
-  console.log(dateResult);
+  const { setValue, watch } = useFormContext<MeetingFormValues>();
+
+  // مقادیر داخل فرم
+  const formDate = watch("date"); // string: "YYYY-MM-DD"
+  const formTime = watch("time"); // string: "03:00 pm - 04:00 pm"
+
+  // state های UI داخل مودال
+  const [pickedDate, setPickedDate] = useState<Date | undefined>(() => {
+    if (!formDate) return undefined;
+    // "YYYY-MM-DD" -> Date
+    const [y, m, d] = formDate.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  });
+
+  const [pickedTime, setPickedTime] = useState<string>(() => formTime || "");
+
+  const dateResult = useMemo(() => {
+    return formatLogLabel(pickedDate, pickedTime);
+  }, [pickedDate, pickedTime]);
+
+  const canChoose = Boolean(pickedDate) && Boolean(pickedTime);
+
+  const commitToForm = () => {
+    if (!pickedDate || !pickedTime) return;
+
+    setValue("date", toYMD(pickedDate), {
+      shouldValidate: true,
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+
+    setValue("time", pickedTime, {
+      shouldValidate: true,
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+  };
 
   return (
     <Dialog>
       <div>
-        <DialogTrigger className="w-full hover:cursor-pointer">
+        <DialogTrigger className="w-full hover:cursor-pointer" type="button">
           <div className="rounded-md flex justify-between border border-gray-300 px-3 py-2 text-sm text-gray-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200">
             {!dateResult ? "Select Date & Time" : dateResult}
             <ChevronDown />
           </div>
         </DialogTrigger>
-        <DialogContent className=" bg-white w-full">
+
+        <DialogContent className="bg-white w-full">
           <DialogHeader className="items-start">
             <DialogTitle>Preferred Time</DialogTitle>
             <DialogDescription className="text-sm md:text-md">
               Select when you'd like the agent to get in touch.
             </DialogDescription>
           </DialogHeader>
+
           <Separator className="md:mt-0 mt-5" />
 
           <div className="md:h-full py-2 h-fit overflow-y-auto w-full flex flex-col md:flex-row">
             <Calendar
               mode="single"
-              selected={date}
-              onSelect={setDate}
+              selected={pickedDate}
+              onSelect={setPickedDate}
               className="md:h-full h-10/12 mx-auto overflow-y-auto w-10/12 md:w-7/12 md:min-h-80"
               classNames={{
                 today: ``,
@@ -133,17 +168,20 @@ export function ModalDate() {
               }}
               captionLayout="label"
             />
+
             <Separator orientation="vertical" className="hidden md:block" />
             <Separator className="md:hidden" />
+
             <div className="md:w-5/12 w-10/12 mx-auto overflow-y-auto h-5/12 md:h-full">
               <p className="w-full text-center py-4">
-                {date
-                  ? "free slots on " + formatDate(date)
+                {pickedDate
+                  ? "free slots on " + formatDate(pickedDate)
                   : "Select Date & Time"}
               </p>
+
               <RadioGroup
-                value={time}
-                onValueChange={setTime}
+                value={pickedTime}
+                onValueChange={setPickedTime}
                 className="grid md:grid-cols-1 p-2 grid-cols-2 gap-2"
               >
                 {timeSlots.map((slot) => (
@@ -157,14 +195,14 @@ export function ModalDate() {
                     <label
                       htmlFor={slot.id}
                       className="
-          flex items-center justify-center gap-3 rounded-md border bg-white px-4 py-2
-          text-black cursor-pointer transition
-          hover:bg-muted
-          peer-data-[state=checked]:border-primary/30
-          peer-data-[state=checked]:ring-2
-          peer-data-[state=checked]:ring-offset-2
-          peer-data-[state=checked]:ring-primary/80
-        "
+                        flex items-center justify-center gap-3 rounded-md border bg-white px-4 py-2
+                        text-black cursor-pointer transition
+                        hover:bg-muted
+                        peer-data-[state=checked]:border-primary/30
+                        peer-data-[state=checked]:ring-2
+                        peer-data-[state=checked]:ring-offset-2
+                        peer-data-[state=checked]:ring-primary/80
+                      "
                     >
                       {formatTimeLabel(slot.value)}
                     </label>
@@ -173,10 +211,19 @@ export function ModalDate() {
               </RadioGroup>
             </div>
           </div>
+
           <Separator className="hidden md:block" />
+
           <footer className="w-full flex justify-center">
             <DialogClose asChild>
-              <Button className="md:w-60 w-full h-10">choose</Button>
+              <Button
+                type="button"
+                className="md:w-60 w-full h-10"
+                onClick={commitToForm}
+                disabled={!canChoose}
+              >
+                choose
+              </Button>
             </DialogClose>
           </footer>
         </DialogContent>
