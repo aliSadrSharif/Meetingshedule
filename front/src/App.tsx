@@ -1,16 +1,15 @@
-import { BrowserRouter, Routes, Route } from "react-router";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import Schedule from "./pages/Schedule";
 import Status from "./pages/Status";
-import Redirect from "./Redirect";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Redirect />} />
+        <Route path="/" element={<Navigate to="/schedule" replace />} />
         <Route path="/schedule" element={<Schedule />} />
         <Route path="/schedule/:id" element={<Schedule />} />
-        <Route path="/status" element={<Status />} />
+        <Route path="/status/:id" element={<Status />} />
       </Routes>
     </BrowserRouter>
   );

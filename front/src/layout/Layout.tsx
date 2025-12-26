@@ -7,7 +7,7 @@ type LayoutProps = {
 
 export default function Layout({ children, name }: LayoutProps) {
   return (
-    <div className="flex flex-col w-screen h-screen items-center">
+    <div className="flex flex-col w-screen h-screen items-center overflow-y-auto">
       <header className="flex w-full md:h-1/10 h-1/12 items-center pl-5 md:pl-15 font-bold text-xl">
         {name ? `Meeting with ${name}` : "Schedule a Meeting"}
       </header>

@@ -71,3 +71,26 @@ export const toYMD = (d: Date) => {
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 };
+
+export const formatIranPhone = (value: string) => {
+  // فقط عددها
+  let digits = value.replace(/\D/g, "");
+
+  // حذف 0 اول یا 98
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  if (digits.startsWith("98")) digits = digits.slice(2);
+
+  // محدودیت طول (9121111111)
+  digits = digits.slice(0, 10);
+
+  const part1 = digits.slice(0, 3);
+  const part2 = digits.slice(3, 6);
+  const part3 = digits.slice(6, 10);
+
+  let result = "+98";
+  if (part1) result += ` ${part1}`;
+  if (part2) result += ` ${part2}`;
+  if (part3) result += ` ${part3}`;
+
+  return result;
+};
