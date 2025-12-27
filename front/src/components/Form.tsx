@@ -28,7 +28,7 @@ const inputClass =
   "rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200";
 
 type FormProps = {
-  meetingId?: string; // از route میاد
+  meetingId?: string;
 };
 
 export default function Form({ meetingId }: FormProps) {
@@ -36,7 +36,6 @@ export default function Form({ meetingId }: FormProps) {
 
   const isEdit = Boolean(meetingId);
 
-  // برای ادیت: از cache بخون (اگر نبود، از سرور می‌گیره)
   const { data: meeting } = useMeeting(meetingId);
   const { data: contactMethods } = useContactMethods();
 
@@ -84,20 +83,17 @@ export default function Form({ meetingId }: FormProps) {
     updateMutation.isPending ||
     !isValid;
 
-  // --- فقط یکبار reset در حالت edit (وقتی دیتا آماده شد)
   const hydratedRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!isEdit) return;
     if (!meeting) return;
 
-    // اگر contactMethods اومد، label رو هم درست می‌کنیم
     const label =
       contactMethods?.find(
         (c) => String(c.id) === String(meeting.contactMethod)
       )?.label || "";
 
-    // جلوگیری از ریست‌های پشت سر هم
     const key = `${meeting.id}-${label}`;
     if (hydratedRef.current === key) return;
     hydratedRef.current = key;
@@ -137,7 +133,6 @@ export default function Form({ meetingId }: FormProps) {
       purpose: v.purpose || "",
     };
 
-    // ✅ Create
     if (!isEdit) {
       const created = await createMutation.mutateAsync(payload);
       reset();

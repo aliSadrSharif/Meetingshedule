@@ -9,11 +9,7 @@ export function useCreateMeeting() {
   return useMutation<Meeting, unknown, MeetingCreateInput>({
     mutationFn: createMeeting,
     onSuccess: (created: Meeting) => {
-      // مهم: کش meeting/{id} را پر کن تا ادیت از سرور نخواند
       queryClient.setQueryData(queryKeys.meeting(created.id), created);
-
-      // اگر بعدا لیست meetings داشتی:
-      // queryClient.invalidateQueries({ queryKey: queryKeys.meetings });
     },
   });
 }

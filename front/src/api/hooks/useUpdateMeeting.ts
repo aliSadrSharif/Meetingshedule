@@ -10,7 +10,6 @@ export function useUpdateMeeting(id: number | string) {
     mutationFn: (payload: MeetingUpdateInput) => updateMeeting(id, payload),
     onSuccess: (updated: Meeting) => {
       queryClient.setQueryData(queryKeys.meeting(updated.id), updated);
-      // اگر لیست هم داشتی:
       // queryClient.invalidateQueries({ queryKey: queryKeys.meetings });
     },
   });

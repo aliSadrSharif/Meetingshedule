@@ -24,12 +24,12 @@ export function ModalDate() {
 
   const timeSlots =
     scheduleTimesRes?.map((t) => ({
-      id: String(t.id), // ✅ id
-      label: t.label, // ✅ label برای UI
+      id: String(t.id),
+      label: t.label,
     })) ?? [];
 
   const formDate = watch("scheduleDate");
-  const formTimeId = watch("scheduleTime"); // ✅ الان id
+  const formTimeId = watch("scheduleTime");
 
   const [pickedDate, setPickedDate] = useState<Date | undefined>(() => {
     if (!formDate) return undefined;
@@ -46,7 +46,7 @@ export function ModalDate() {
   }, [timeSlots, pickedTimeId]);
 
   const dateResult = useMemo(() => {
-    return formatLogLabel(pickedDate, pickedTimeLabel); // ✅ label برای نمایش
+    return formatLogLabel(pickedDate, pickedTimeLabel);
   }, [pickedDate, pickedTimeLabel]);
 
   const canChoose = Boolean(pickedDate) && Boolean(pickedTimeId);
@@ -60,7 +60,6 @@ export function ModalDate() {
       shouldTouch: true,
     });
 
-    // ✅ داخل فرم id ذخیره میشه
     setValue("scheduleTime", pickedTimeId, {
       shouldValidate: true,
       shouldDirty: true,
@@ -89,8 +88,6 @@ export function ModalDate() {
           <Separator className="md:mt-0 mt-5" />
 
           <div className="md:h-full py-2 h-fit overflow-y-auto w-full flex flex-col md:flex-row">
-            {/* calender */}
-
             <Calendar
               mode="single"
               selected={pickedDate}
@@ -113,18 +110,16 @@ export function ModalDate() {
                   ? "free slots on " + formatDate(pickedDate)
                   : "Select Date & Time"}
               </p>
-              {/* Radio Group */}
-
               {isSuccess && (
                 <RadioGroup
-                  value={pickedTimeId} // ✅ value = id
+                  value={pickedTimeId}
                   onValueChange={setPickedTimeId}
                   className="grid md:grid-cols-1 p-2 grid-cols-2 gap-2"
                 >
                   {timeSlots.map((slot) => (
                     <div key={slot.id} className="md:w-2/3 md:mx-auto">
                       <RadioGroupItem
-                        value={slot.id} // ✅ id
+                        value={slot.id}
                         id={slot.id}
                         className="peer sr-only"
                       />
@@ -140,7 +135,7 @@ export function ModalDate() {
                       peer-data-[state=checked]:ring-primary/80
                     "
                       >
-                        {formatTimeLabel(slot.label)} {/* ✅ label برای UI */}
+                        {formatTimeLabel(slot.label)}
                       </label>
                     </div>
                   ))}
