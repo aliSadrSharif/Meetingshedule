@@ -19,33 +19,47 @@ import { Button } from "./ui/button";
 export function ModalContact() {
   const { data: contactMethods, isSuccess } = useContactMethods();
   const { setValue, watch } = useFormContext<MeetingFormValues>();
-  const formContactMethod = watch("contactMethod");
+
+  const formContactMethodId = watch("contactMethod");
+
   const methods = useMemo(() => {
     return (
       contactMethods?.map((t) => ({
         id: String(t.id),
-        value: t.label,
+        label: t.label,
         icon: t.icon,
       })) ?? []
     );
   }, [contactMethods]);
 
-  const [userPicked, setUserPicked] = useState<string>("");
+  const [userPickedId, setUserPickedId] = useState<string>("");
 
-  const pickedMethod = useMemo(() => {
-    return userPicked || formContactMethod || methods[0]?.value || "";
-  }, [userPicked, formContactMethod, methods]);
+  const pickedId = useMemo(() => {
+    return userPickedId || formContactMethodId || methods[0]?.id || "";
+  }, [userPickedId, formContactMethodId, methods]);
 
-  const canChoose = Boolean(pickedMethod);
+  const pickedLabel = useMemo(() => {
+    return methods.find((m) => m.id === pickedId)?.label || "";
+  }, [methods, pickedId]);
+
+  const canChoose = Boolean(pickedId);
 
   const commitToForm = () => {
-    if (!pickedMethod) return;
+    if (!pickedId) return;
 
-    setValue("contactMethod", pickedMethod, {
+    const selected = methods.find((m) => m.id === pickedId);
+
+    setValue("contactMethod", pickedId, {
       shouldValidate: true,
       shouldDirty: true,
       shouldTouch: true,
     });
+
+    setValue("contactMethodLabel", selected?.label || "", {
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+
     setValue("contactValue", "", {
       shouldDirty: true,
       shouldTouch: true,
@@ -56,7 +70,7 @@ export function ModalContact() {
     <Dialog>
       <div>
         <DialogTrigger className="w-full h-full hover:cursor-pointer flex gap-1 text-xs items-center">
-          {pickedMethod}
+          {pickedLabel}
           <ChevronDown />
         </DialogTrigger>
 
@@ -72,8 +86,8 @@ export function ModalContact() {
 
           {isSuccess && (
             <RadioGroup
-              value={pickedMethod}
-              onValueChange={setUserPicked}
+              value={pickedId}
+              onValueChange={setUserPickedId}
               className="grid grid-cols-1 p-2 gap-2"
             >
               {methods.map((method) => (
@@ -81,21 +95,22 @@ export function ModalContact() {
                   key={method.id}
                   className="w-full md:mx-auto flex items-center flex-row-reverse justify-between"
                 >
-                  <RadioGroupItem value={method.value} id={method.id} />
+                  {/* ✅ Radio value = id */}
+                  <RadioGroupItem value={method.id} id={method.id} />
                   <label
                     htmlFor={method.id}
                     className="
-                    flex items-center gap-3 rounded-md w-full px-4 py-2
-                    text-black cursor-pointer transition
-                    hover:bg-muted
-                  "
+                      flex items-center gap-3 rounded-md w-full px-4 py-2
+                      text-black cursor-pointer transition
+                      hover:bg-muted
+                    "
                   >
                     <img
                       src={method.icon}
-                      alt={method.value}
+                      alt={method.label}
                       className="w-6 h-auto"
                     />
-                    {method.value}
+                    {method.label}
                   </label>
                 </div>
               ))}

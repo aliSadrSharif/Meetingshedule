@@ -15,25 +15,21 @@ import { Button } from "./ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useFormContext } from "react-hook-form";
 import type { MeetingFormValues } from "../schema/meeting";
-import {
-  formatDate,
-  formatLogLabel,
-  formatTimeLabel,
-  toYMD,
-} from "@/lib/helpers";
+import { formatDate, formatLogLabel, formatTimeLabel } from "@/lib/helpers";
 import { useScheduleTimes } from "@/api/hooks/useScheduleTimes";
 
 export function ModalDate() {
   const { setValue, watch } = useFormContext<MeetingFormValues>();
   const { data: scheduleTimesRes, isError, isSuccess } = useScheduleTimes();
+
   const timeSlots =
     scheduleTimesRes?.map((t) => ({
-      id: String(t.id),
-      value: t.label,
+      id: String(t.id), // ✅ id
+      label: t.label, // ✅ label برای UI
     })) ?? [];
 
-  const formDate = watch("scheduleDate"); // string: "YYYY-MM-DD"
-  const formTime = watch("scheduleTime"); // string: "03:00 pm - 04:00 pm"
+  const formDate = watch("scheduleDate");
+  const formTimeId = watch("scheduleTime"); // ✅ الان id
 
   const [pickedDate, setPickedDate] = useState<Date | undefined>(() => {
     if (!formDate) return undefined;
@@ -41,24 +37,31 @@ export function ModalDate() {
     return new Date(y, m - 1, d);
   });
 
-  const [pickedTime, setPickedTime] = useState<string>(() => formTime || "");
+  const [pickedTimeId, setPickedTimeId] = useState<string>(
+    () => formTimeId || ""
+  );
+
+  const pickedTimeLabel = useMemo(() => {
+    return timeSlots.find((t) => t.id === pickedTimeId)?.label || "";
+  }, [timeSlots, pickedTimeId]);
 
   const dateResult = useMemo(() => {
-    return formatLogLabel(pickedDate, pickedTime);
-  }, [pickedDate, pickedTime]);
+    return formatLogLabel(pickedDate, pickedTimeLabel); // ✅ label برای نمایش
+  }, [pickedDate, pickedTimeLabel]);
 
-  const canChoose = Boolean(pickedDate) && Boolean(pickedTime);
+  const canChoose = Boolean(pickedDate) && Boolean(pickedTimeId);
 
   const commitToForm = () => {
-    if (!pickedDate || !pickedTime) return;
+    if (!pickedDate || !pickedTimeId) return;
 
-    setValue("scheduleDate", toYMD(pickedDate), {
+    setValue("scheduleDate", pickedDate.toISOString(), {
       shouldValidate: true,
       shouldDirty: true,
       shouldTouch: true,
     });
 
-    setValue("scheduleTime", pickedTime, {
+    // ✅ داخل فرم id ذخیره میشه
+    setValue("scheduleTime", pickedTimeId, {
       shouldValidate: true,
       shouldDirty: true,
       shouldTouch: true,
@@ -114,36 +117,36 @@ export function ModalDate() {
 
               {isSuccess && (
                 <RadioGroup
-                  value={pickedTime}
-                  onValueChange={setPickedTime}
+                  value={pickedTimeId} // ✅ value = id
+                  onValueChange={setPickedTimeId}
                   className="grid md:grid-cols-1 p-2 grid-cols-2 gap-2"
                 >
                   {timeSlots.map((slot) => (
                     <div key={slot.id} className="md:w-2/3 md:mx-auto">
                       <RadioGroupItem
-                        value={slot.value}
+                        value={slot.id} // ✅ id
                         id={slot.id}
                         className="peer sr-only"
                       />
-
                       <label
                         htmlFor={slot.id}
                         className="
-                        flex items-center justify-center gap-3 rounded-md border bg-white px-4 py-2
-                        text-black cursor-pointer transition
-                        hover:bg-muted
-                        peer-data-[state=checked]:border-primary/30
-                        peer-data-[state=checked]:ring-2
-                        peer-data-[state=checked]:ring-offset-2
-                        peer-data-[state=checked]:ring-primary/80
-                      "
+                      flex items-center justify-center gap-3 rounded-md border bg-white px-4 py-2
+                      text-black cursor-pointer transition
+                      hover:bg-muted
+                      peer-data-[state=checked]:border-primary/30
+                      peer-data-[state=checked]:ring-2
+                      peer-data-[state=checked]:ring-offset-2
+                      peer-data-[state=checked]:ring-primary/80
+                    "
                       >
-                        {formatTimeLabel(slot.value)}
+                        {formatTimeLabel(slot.label)} {/* ✅ label برای UI */}
                       </label>
                     </div>
                   ))}
                 </RadioGroup>
               )}
+
               {isError && "couldn't be reached"}
               {!scheduleTimesRes && "no time available for today"}
             </div>

@@ -9,14 +9,12 @@ export const meetingSchema = z
     lastName: z.string().min(2, { message: "Last name must be written" }),
     email: z.string().email({ message: "Enter a valid email" }),
 
-    // contactMethod: z.enum(["Email", "Phone"], {
-    //   message: "Select a contact method",
-    // }),
-
     contactMethod: z.string().min(1, { message: "Select a contact method" }),
-    contactValue: z.string().min(1, { message: "Enter contact's value" }),
-
     scheduleTime: z.string().min(1, { message: "Select a time" }),
+
+    contactMethodLabel: z.string().optional(),
+
+    contactValue: z.string().min(1, { message: "Enter contact's value" }),
     scheduleDate: z.string().min(1, { message: "Select a date" }),
 
     purpose: z
@@ -26,7 +24,9 @@ export const meetingSchema = z
       .optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.contactMethod.includes("Email")) {
+    const label = (data.contactMethodLabel || "").toLowerCase();
+
+    if (label.includes("email")) {
       const emailOk = z.string().email().safeParse(data.contactValue).success;
       if (!emailOk) {
         ctx.addIssue({
