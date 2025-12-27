@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Controller,
@@ -10,8 +10,12 @@ import { meetingSchema, type MeetingFormValues } from "../schema/meeting";
 import { formatIranPhone } from "@/lib/helpers";
 import type { MeetingCreateInput } from "@/schema/apiTypes";
 import { useCreateMeeting } from "@/api/hooks/useCreateMeeting";
+import { useUpdateMeeting } from "@/api/hooks/useUpdateMeeting";
+import { useMeeting } from "@/api/hooks/useMeeting";
+import { useContactMethods } from "@/api/hooks/useContactMethods";
 import { Button } from "./ui/button";
 import Field from "./Field";
+import { useNavigate } from "react-router";
 
 const ModalDate = lazy(() =>
   import("./ModalDate").then((m) => ({ default: m.ModalDate }))
@@ -23,7 +27,19 @@ const ModalContact = lazy(() =>
 const inputClass =
   "rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200";
 
-export default function Form() {
+type FormProps = {
+  meetingId?: string; // از route میاد
+};
+
+export default function Form({ meetingId }: FormProps) {
+  const navigate = useNavigate();
+
+  const isEdit = Boolean(meetingId);
+
+  // برای ادیت: از cache بخون (اگر نبود، از سرور می‌گیره)
+  const { data: meeting } = useMeeting(meetingId);
+  const { data: contactMethods } = useContactMethods();
+
   const methods = useForm<MeetingFormValues>({
     resolver: zodResolver(meetingSchema),
     mode: "onChange",
@@ -50,7 +66,8 @@ export default function Form() {
     formState: { errors, isSubmitting, isValid },
   } = methods;
 
-  const { mutateAsync, isPending, isError, error } = useCreateMeeting();
+  const createMutation = useCreateMeeting();
+  const updateMutation = useUpdateMeeting(meetingId || "");
 
   const contactMethodLabel = watch("contactMethodLabel");
 
@@ -61,7 +78,46 @@ export default function Form() {
       : { type: "tel" as const, placeholder: "+98 912 111 1111" };
   }, [contactMethodLabel]);
 
-  const submitDisabled = isSubmitting || isPending || !isValid;
+  const submitDisabled =
+    isSubmitting ||
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    !isValid;
+
+  // --- فقط یکبار reset در حالت edit (وقتی دیتا آماده شد)
+  const hydratedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isEdit) return;
+    if (!meeting) return;
+
+    // اگر contactMethods اومد، label رو هم درست می‌کنیم
+    const label =
+      contactMethods?.find(
+        (c) => String(c.id) === String(meeting.contactMethod)
+      )?.label || "";
+
+    // جلوگیری از ریست‌های پشت سر هم
+    const key = `${meeting.id}-${label}`;
+    if (hydratedRef.current === key) return;
+    hydratedRef.current = key;
+
+    const isEmail = label.toLowerCase().includes("email");
+
+    reset({
+      firstName: meeting.firstName || "",
+      lastName: meeting.lastName || "",
+      email: meeting.email || "",
+      contactMethod: String(meeting.contactMethod ?? ""),
+      contactMethodLabel: label,
+      contactValue: isEmail
+        ? meeting.contactValue || ""
+        : formatIranPhone(meeting.contactValue || ""),
+      scheduleDate: meeting.scheduleDate || "",
+      scheduleTime: String(meeting.scheduleTime ?? ""),
+      purpose: meeting.purpose || "",
+    });
+  }, [isEdit, meeting, contactMethods, reset]);
 
   const onSubmit = async (v: MeetingFormValues) => {
     const isEmail = (v.contactMethodLabel || "")
@@ -81,9 +137,26 @@ export default function Form() {
       purpose: v.purpose || "",
     };
 
-    await mutateAsync(payload);
-    reset();
+    // ✅ Create
+    if (!isEdit) {
+      const created = await createMutation.mutateAsync(payload);
+      reset();
+      navigate(`/status/${created.id}`, { replace: true });
+      return;
+    }
+
+    // ✅ Update
+    const updated = await updateMutation.mutateAsync(payload);
+    navigate(`/status/${updated.id}`, { replace: true });
   };
+
+  const errorMessage =
+    (createMutation.isError && createMutation.error instanceof Error
+      ? createMutation.error.message
+      : "") ||
+    (updateMutation.isError && updateMutation.error instanceof Error
+      ? updateMutation.error.message
+      : "");
 
   return (
     <FormProvider {...methods}>
@@ -94,17 +167,21 @@ export default function Form() {
         <div className="flex items-center justify-between">
           <header className="flex flex-col gap-1">
             <p className="text-xl font-semibold text-gray-900">
-              Enter your details to confirm your meeting time.
+              {isEdit
+                ? "Edit your meeting details."
+                : "Enter your details to confirm your meeting time."}
             </p>
             <p className="text-sm text-gray-500">
-              We’ll notify the agent right away.
+              {isEdit
+                ? "Update and save your changes."
+                : "We’ll notify the agent right away."}
             </p>
           </header>
         </div>
 
-        {isError && (
+        {(createMutation.isError || updateMutation.isError) && (
           <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            Something went wrong. {error instanceof Error ? error.message : ""}
+            Something went wrong. {errorMessage}
           </div>
         )}
 
@@ -198,7 +275,7 @@ export default function Form() {
           disabled={submitDisabled}
           className="mt-2 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Submit Request
+          {isEdit ? "Save Changes" : "Submit Request"}
         </Button>
       </form>
     </FormProvider>
