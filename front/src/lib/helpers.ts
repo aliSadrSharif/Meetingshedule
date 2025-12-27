@@ -94,3 +94,23 @@ export const formatIranPhone = (value: string) => {
 
   return result;
 };
+
+// modal Date
+
+export function parseToDate(value?: string): Date | undefined {
+  if (!value) return undefined;
+
+  const d1 = new Date(value);
+  if (!Number.isNaN(d1.getTime())) return d1;
+
+  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) {
+    const y = Number(m[1]);
+    const mm = Number(m[2]);
+    const dd = Number(m[3]);
+    const d2 = new Date(y, mm - 1, dd);
+    if (!Number.isNaN(d2.getTime())) return d2;
+  }
+
+  return undefined;
+}

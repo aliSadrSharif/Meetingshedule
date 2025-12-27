@@ -4,6 +4,7 @@ import {
   Controller,
   FormProvider,
   useForm,
+  useWatch,
   type FieldError,
 } from "react-hook-form";
 import { meetingSchema, type MeetingFormValues } from "../schema/meeting";
@@ -16,6 +17,7 @@ import { useContactMethods } from "@/api/hooks/useContactMethods";
 import { Button } from "./ui/button";
 import Field from "./Field";
 import { useNavigate } from "react-router";
+import Layout from "@/layout/Layout";
 
 const ModalDate = lazy(() =>
   import("./ModalDate").then((m) => ({ default: m.ModalDate }))
@@ -64,6 +66,14 @@ export default function Form({ meetingId }: FormProps) {
     watch,
     formState: { errors, isSubmitting, isValid },
   } = methods;
+
+  const firstName = useWatch({ control, name: "firstName" });
+  const lastName = useWatch({ control, name: "lastName" });
+
+  const layoutName = useMemo(() => {
+    const full = `${firstName || ""} ${lastName || ""}`.trim();
+    return full || "Guest"; // هر فال‌بکی دوست داری
+  }, [firstName, lastName]);
 
   const createMutation = useCreateMeeting();
   const updateMutation = useUpdateMeeting(meetingId || "");
@@ -140,7 +150,6 @@ export default function Form({ meetingId }: FormProps) {
       return;
     }
 
-    // ✅ Update
     const updated = await updateMutation.mutateAsync(payload);
     navigate(`/status/${updated.id}`, { replace: true });
   };
@@ -154,125 +163,127 @@ export default function Form({ meetingId }: FormProps) {
       : "");
 
   return (
-    <FormProvider {...methods}>
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-        className="flex w-full h-fit justify-between pt-3 md:pt-0 flex-col gap-4"
-      >
-        <div className="flex items-center justify-between">
-          <header className="flex flex-col gap-1">
-            <p className="text-xl font-semibold text-gray-900">
-              {isEdit
-                ? "Edit your meeting details."
-                : "Enter your details to confirm your meeting time."}
-            </p>
-            <p className="text-sm text-gray-500">
-              {isEdit
-                ? "Update and save your changes."
-                : "We’ll notify the agent right away."}
-            </p>
-          </header>
-        </div>
-
-        {(createMutation.isError || updateMutation.isError) && (
-          <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            Something went wrong. {errorMessage}
-          </div>
-        )}
-
-        <div className="flex overflow-y-auto w-full flex-col gap-4">
-          <Field label="First name" error={errors.firstName}>
-            <input
-              type="text"
-              {...register("firstName")}
-              className={inputClass}
-              placeholder="Enter your First name"
-            />
-          </Field>
-
-          <Field label="Last name" error={errors.lastName}>
-            <input
-              type="text"
-              {...register("lastName")}
-              className={inputClass}
-              placeholder="Enter your last name"
-            />
-          </Field>
-
-          <Field label="Email" error={errors.email}>
-            <input
-              type="email"
-              {...register("email")}
-              className={inputClass}
-              placeholder="Enter your email"
-            />
-          </Field>
-
-          <Field label="Preferred Contact Method" error={errors.contactValue}>
-            <div
-              className="rounded-md flex justify-between border border-gray-300 px-3 py-1 text-sm text-gray-500
-              focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-200"
-            >
-              <Controller
-                name="contactValue"
-                control={control}
-                render={({ field }) => (
-                  <input
-                    type={contactConfig.type}
-                    value={field.value || ""}
-                    placeholder={contactConfig.placeholder}
-                    className="text-sm text-gray-900 outline-none flex-1"
-                    onChange={(e) =>
-                      field.onChange(
-                        contactConfig.type === "tel"
-                          ? formatIranPhone(e.target.value)
-                          : e.target.value
-                      )
-                    }
-                  />
-                )}
-              />
-
-              <Suspense fallback={null}>
-                <ModalContact />
-              </Suspense>
-            </div>
-          </Field>
-
-          <Field
-            label="Date & Time"
-            error={
-              (errors.scheduleDate || errors.scheduleTime) as
-                | FieldError
-                | undefined
-            }
-          >
-            <Suspense fallback={null}>
-              <ModalDate />
-            </Suspense>
-          </Field>
-
-          <Field
-            label="Purpose of Meeting (max - 250 chars)"
-            error={errors.purpose}
-          >
-            <textarea
-              rows={3}
-              {...register("purpose")}
-              className={`${inputClass} h-20 md:h-11`}
-              placeholder="Enter your purpose"
-            />
-          </Field>
-        </div>
-
-        <Button
-          type="submit"
-          disabled={submitDisabled}
-          className="mt-2 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
+    <Layout name={layoutName}>
+      <FormProvider {...methods}>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex w-full h-fit justify-between pt-3 md:pt-0 flex-col gap-4"
         >
-          {isEdit ? "Save Changes" : "Submit Request"}
-        </Button>
-      </form>
-    </FormProvider>
+          <div className="flex items-center justify-between">
+            <header className="flex flex-col gap-1">
+              <p className="text-xl font-semibold text-gray-900">
+                {isEdit
+                  ? "Edit your meeting details."
+                  : "Enter your details to confirm your meeting time."}
+              </p>
+              <p className="text-sm text-gray-500">
+                {isEdit
+                  ? "Update and save your changes."
+                  : "We’ll notify the agent right away."}
+              </p>
+            </header>
+          </div>
+
+          {(createMutation.isError || updateMutation.isError) && (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              Something went wrong. {errorMessage}
+            </div>
+          )}
+
+          <div className="flex overflow-y-auto w-full flex-col gap-4">
+            <Field label="First name" error={errors.firstName}>
+              <input
+                type="text"
+                {...register("firstName")}
+                className={inputClass}
+                placeholder="Enter your First name"
+              />
+            </Field>
+
+            <Field label="Last name" error={errors.lastName}>
+              <input
+                type="text"
+                {...register("lastName")}
+                className={inputClass}
+                placeholder="Enter your last name"
+              />
+            </Field>
+
+            <Field label="Email" error={errors.email}>
+              <input
+                type="email"
+                {...register("email")}
+                className={inputClass}
+                placeholder="Enter your email"
+              />
+            </Field>
+
+            <Field label="Preferred Contact Method" error={errors.contactValue}>
+              <div
+                className="rounded-md flex justify-between border border-gray-300 px-3 py-1 text-sm text-gray-500
+              focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-200"
+              >
+                <Controller
+                  name="contactValue"
+                  control={control}
+                  render={({ field }) => (
+                    <input
+                      type={contactConfig.type}
+                      value={field.value || ""}
+                      placeholder={contactConfig.placeholder}
+                      className="text-sm text-gray-900 outline-none flex-1"
+                      onChange={(e) =>
+                        field.onChange(
+                          contactConfig.type === "tel"
+                            ? formatIranPhone(e.target.value)
+                            : e.target.value
+                        )
+                      }
+                    />
+                  )}
+                />
+
+                <Suspense fallback={null}>
+                  <ModalContact />
+                </Suspense>
+              </div>
+            </Field>
+
+            <Field
+              label="Date & Time"
+              error={
+                (errors.scheduleDate || errors.scheduleTime) as
+                  | FieldError
+                  | undefined
+              }
+            >
+              <Suspense fallback={null}>
+                <ModalDate />
+              </Suspense>
+            </Field>
+
+            <Field
+              label="Purpose of Meeting (max - 250 chars)"
+              error={errors.purpose}
+            >
+              <textarea
+                rows={3}
+                {...register("purpose")}
+                className={`${inputClass} h-20 md:h-11`}
+                placeholder="Enter your purpose"
+              />
+            </Field>
+          </div>
+
+          <Button
+            type="submit"
+            disabled={submitDisabled}
+            className="mt-2 inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 hover:cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isEdit ? "Save Changes" : "Submit Request"}
+          </Button>
+        </form>
+      </FormProvider>
+    </Layout>
   );
 }

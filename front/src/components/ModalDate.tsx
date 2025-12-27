@@ -9,13 +9,18 @@ import {
 } from "@/components/ui/dialog";
 import { ChevronDown } from "lucide-react";
 import { Calendar } from "./ui/calendar";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useFormContext } from "react-hook-form";
 import type { MeetingFormValues } from "../schema/meeting";
-import { formatDate, formatLogLabel, formatTimeLabel } from "@/lib/helpers";
+import {
+  formatDate,
+  formatLogLabel,
+  formatTimeLabel,
+  parseToDate,
+} from "@/lib/helpers";
 import { useScheduleTimes } from "@/api/hooks/useScheduleTimes";
 
 export function ModalDate() {
@@ -34,30 +39,41 @@ export function ModalDate() {
   const formDate = watch("scheduleDate");
   const formTimeId = watch("scheduleTime");
 
-  const [pickedDate, setPickedDate] = useState<Date | undefined>(() => {
-    if (!formDate) return undefined;
-    const [y, m, d] = formDate.split("-").map(Number);
-    return new Date(y, m - 1, d);
-  });
+  const [pickedDate, setPickedDate] = useState<Date | undefined>(() =>
+    parseToDate(formDate)
+  );
 
   const [pickedTimeId, setPickedTimeId] = useState<string>(
     () => formTimeId || ""
   );
 
+  useEffect(() => {
+    setPickedDate(parseToDate(formDate));
+  }, [formDate]);
+
+  useEffect(() => {
+    setPickedTimeId(formTimeId || "");
+  }, [formTimeId]);
+
   const pickedTimeLabel = useMemo(() => {
     return timeSlots.find((t) => t.id === pickedTimeId)?.label || "";
   }, [timeSlots, pickedTimeId]);
 
-  const dateResult = useMemo(() => {
-    return formatLogLabel(pickedDate, pickedTimeLabel);
-  }, [pickedDate, pickedTimeLabel]);
+  const safePickedDate = useMemo(() => {
+    if (!pickedDate) return undefined;
+    return Number.isNaN(pickedDate.getTime()) ? undefined : pickedDate;
+  }, [pickedDate]);
 
-  const canChoose = Boolean(pickedDate) && Boolean(pickedTimeId);
+  const dateResult = useMemo(() => {
+    return formatLogLabel(safePickedDate, pickedTimeLabel);
+  }, [safePickedDate, pickedTimeLabel]);
+
+  const canChoose = Boolean(safePickedDate) && Boolean(pickedTimeId);
 
   const commitToForm = () => {
-    if (!pickedDate || !pickedTimeId) return;
+    if (!safePickedDate || !pickedTimeId) return;
 
-    setValue("scheduleDate", pickedDate.toISOString(), {
+    setValue("scheduleDate", safePickedDate.toISOString(), {
       shouldValidate: true,
       shouldDirty: true,
       shouldTouch: true,
@@ -93,7 +109,7 @@ export function ModalDate() {
           <div className="md:h-full py-2 h-fit overflow-y-auto w-full flex flex-col md:flex-row">
             <Calendar
               mode="single"
-              selected={pickedDate}
+              selected={safePickedDate}
               onSelect={setPickedDate}
               className="md:h-full h-10/12 mx-auto overflow-y-auto w-10/12 md:w-7/12 md:min-h-80"
               classNames={{
@@ -109,10 +125,11 @@ export function ModalDate() {
 
             <div className="md:w-5/12 w-10/12 mx-auto overflow-y-auto h-5/12 md:h-full">
               <p className="w-full text-center py-4">
-                {pickedDate
-                  ? "free slots on " + formatDate(pickedDate)
+                {safePickedDate
+                  ? "free slots on " + formatDate(safePickedDate)
                   : "Select Date & Time"}
               </p>
+
               {isSuccess && (
                 <RadioGroup
                   value={pickedTimeId}
@@ -129,14 +146,14 @@ export function ModalDate() {
                       <label
                         htmlFor={slot.id}
                         className="
-                      flex items-center justify-center gap-3 rounded-md border bg-white px-4 py-2
-                      text-black cursor-pointer transition
-                      hover:bg-muted
-                      peer-data-[state=checked]:border-primary/30
-                      peer-data-[state=checked]:ring-2
-                      peer-data-[state=checked]:ring-offset-2
-                      peer-data-[state=checked]:ring-primary/80
-                    "
+                          flex items-center justify-center gap-3 rounded-md border bg-white px-4 py-2
+                          text-black cursor-pointer transition
+                          hover:bg-muted
+                          peer-data-[state=checked]:border-primary/30
+                          peer-data-[state=checked]:ring-2
+                          peer-data-[state=checked]:ring-offset-2
+                          peer-data-[state=checked]:ring-primary/80
+                        "
                       >
                         {formatTimeLabel(slot.label)}
                       </label>
