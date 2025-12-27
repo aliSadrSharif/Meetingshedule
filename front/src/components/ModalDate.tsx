@@ -22,11 +22,14 @@ export function ModalDate() {
   const { setValue, watch } = useFormContext<MeetingFormValues>();
   const { data: scheduleTimesRes, isError, isSuccess } = useScheduleTimes();
 
-  const timeSlots =
-    scheduleTimesRes?.map((t) => ({
-      id: String(t.id),
-      label: t.label,
-    })) ?? [];
+  const timeSlots = useMemo(() => {
+    return (
+      scheduleTimesRes?.map((t) => ({
+        id: String(t.id),
+        label: t.label,
+      })) ?? []
+    );
+  }, [scheduleTimesRes]);
 
   const formDate = watch("scheduleDate");
   const formTimeId = watch("scheduleTime");
